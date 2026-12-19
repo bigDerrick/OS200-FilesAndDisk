@@ -10,7 +10,7 @@ class FileAllocationUI:
 
         self.window = tk.Toplevel(parent)
         self.window.title("File Allocation Simulator")
-        self.window.geometry("900x650")
+        self.window.geometry("1000x750")
         self.window.configure(bg="#121826")
 
         self.background = "#121826"
@@ -40,7 +40,7 @@ class FileAllocationUI:
             font=("Arial", 22, "bold"),
             fg=self.text_color,
             bg=self.background
-        ).pack(anchor="w", pady=(0, 5))
+        ).pack(anchor="w")
 
         tk.Label(
             main,
@@ -48,7 +48,7 @@ class FileAllocationUI:
             font=("Arial", 11),
             fg=self.secondary_text,
             bg=self.background
-        ).pack(anchor="w", pady=(0, 25))
+        ).pack(anchor="w", pady=(5, 20))
 
         input_frame = tk.Frame(
             main,
@@ -122,21 +122,103 @@ class FileAllocationUI:
             command=self.allocate_file
         ).grid(row=1, column=3, padx=10)
 
-        # Disk display
+        # Visual disk map
         tk.Label(
             main,
-            text="DISK BLOCKS",
+            text="VISUAL DISK MAP",
+            font=("Arial", 14, "bold"),
+            fg=self.text_color,
+            bg=self.background
+        ).pack(anchor="w", pady=(25, 12))
+
+        self.disk_frame = tk.Frame(
+            main,
+            bg=self.card_background,
+            padx=15,
+            pady=20
+        )
+        self.disk_frame.pack(fill="x")
+
+        self.block_labels = []
+
+        for index in range(self.disk_size):
+
+            block_frame = tk.Frame(
+                self.disk_frame,
+                bg="#334155",
+                padx=8,
+                pady=12
+            )
+
+            block_frame.grid(
+                row=0,
+                column=index,
+                padx=5,
+                pady=5
+            )
+
+            number_label = tk.Label(
+                block_frame,
+                text=f"Block {index}",
+                font=("Arial", 9, "bold"),
+                fg="white",
+                bg="#334155"
+            )
+            number_label.pack()
+
+            content_label = tk.Label(
+                block_frame,
+                text="Empty",
+                font=("Arial", 8),
+                fg="white",
+                bg="#334155",
+                wraplength=65,
+                width=9,
+                height=3
+            )
+            content_label.pack(pady=(8, 0))
+
+            self.block_labels.append(content_label)
+
+        # Legend
+        legend = tk.Frame(
+            main,
+            bg=self.background
+        )
+        legend.pack(anchor="w", pady=12)
+
+        tk.Label(
+            legend,
+            text="  EMPTY",
+            bg="#334155",
+            fg="white",
+            padx=8,
+            pady=5
+        ).pack(side="left", padx=5)
+
+        tk.Label(
+            legend,
+            text="  OCCUPIED",
+            bg="#059669",
+            fg="white",
+            padx=8,
+            pady=5
+        ).pack(side="left", padx=5)
+
+        tk.Label(
+            main,
+            text="DISK BLOCK DETAILS",
             font=("Arial", 13, "bold"),
             fg=self.text_color,
             bg=self.background
-        ).pack(anchor="w", pady=(25, 10))
+        ).pack(anchor="w", pady=(15, 8))
 
         self.output = tk.Text(
             main,
-            height=15,
+            height=10,
             bg=self.card_background,
             fg=self.text_color,
-            font=("Consolas", 11),
+            font=("Consolas", 10),
             relief="flat",
             padx=15,
             pady=15
@@ -160,8 +242,10 @@ class FileAllocationUI:
 
         try:
             size = int(size_text)
+
             if size <= 0:
                 raise ValueError
+
         except ValueError:
             messagebox.showerror(
                 "Invalid Size",
@@ -170,6 +254,7 @@ class FileAllocationUI:
             return
 
         try:
+
             if method == "Contiguous":
                 result = self.allocation.contiguous_allocation(
                     filename, size
@@ -220,13 +305,24 @@ class FileAllocationUI:
         for index, block in enumerate(self.allocation.disk):
 
             if block is None:
+
                 description = "Empty"
+                color = "#334155"
 
             elif isinstance(block, dict):
+
                 description = str(block)
+                color = "#8B5CF6"
 
             else:
+
                 description = str(block)
+                color = "#059669"
+
+            self.block_labels[index].config(
+                text=description,
+                bg=color
+            )
 
             self.output.insert(
                 tk.END,
