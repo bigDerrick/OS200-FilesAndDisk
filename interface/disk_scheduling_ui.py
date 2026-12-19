@@ -276,7 +276,7 @@ class DiskSchedulingUI:
 
         self.track_canvas = tk.Canvas(
             step_frame,
-            height=90,
+            height=180,
             bg="#0F172A",
             highlightthickness=0
         )
@@ -700,8 +700,8 @@ class DiskSchedulingUI:
         if width < 100:
             width = 850
 
-        left_margin = 30
-        right_margin = width - 30
+        left_margin = 40
+        right_margin = width - 40
         track_y = 45
 
         usable_width = right_margin - left_margin
@@ -718,7 +718,7 @@ class DiskSchedulingUI:
                 + (position / (self.disk_size - 1)) * usable_width
             )
 
-        # Draw disk track
+        # Draw the disk track
 
         self.track_canvas.create_line(
             left_margin,
@@ -735,7 +735,7 @@ class DiskSchedulingUI:
             left_margin,
             15,
             text="0",
-            fill=self.text_color,
+            fill="white",
             font=("Arial", 9)
         )
 
@@ -743,11 +743,11 @@ class DiskSchedulingUI:
             right_margin,
             15,
             text=str(self.disk_size - 1),
-            fill=self.text_color,
+            fill="white",
             font=("Arial", 9)
         )
 
-        # Draw request positions
+        # Draw all requested cylinders
 
         for request in self.current_requests:
 
@@ -762,17 +762,57 @@ class DiskSchedulingUI:
                 outline=""
             )
 
-        # Draw current head position
+        # Draw the path already travelled
+
+        completed_positions = self.simulation_path[
+            :self.current_step + 1
+        ]
+
+        for i in range(len(completed_positions) - 1):
+
+            x1 = get_x(completed_positions[i])
+            x2 = get_x(completed_positions[i + 1])
+
+            self.track_canvas.create_line(
+                x1,
+                track_y,
+                x2,
+                track_y,
+                fill="#10B981",
+                width=5
+            )
+
+        # Draw the path that remains
+
+        remaining_positions = self.simulation_path[
+            self.current_step:
+        ]
+
+        for i in range(len(remaining_positions) - 1):
+
+            x1 = get_x(remaining_positions[i])
+            x2 = get_x(remaining_positions[i + 1])
+
+            self.track_canvas.create_line(
+                x1,
+                track_y,
+                x2,
+                track_y,
+                fill="#475569",
+                width=3,
+                dash=(5, 4)
+            )
+
+        # Highlight the current disk head position
 
         current_position = self.simulation_path[self.current_step]
-
         head_x = get_x(current_position)
 
         self.track_canvas.create_oval(
-            head_x - 9,
-            track_y - 9,
-            head_x + 9,
-            track_y + 9,
+            head_x - 10,
+            track_y - 10,
+            head_x + 10,
+            track_y + 10,
             fill="#3B82F6",
             outline="white",
             width=2
@@ -780,10 +820,50 @@ class DiskSchedulingUI:
 
         self.track_canvas.create_text(
             head_x,
-            72,
+            75,
             text=f"Head: {current_position}",
             fill="#60A5FA",
-            font=("Arial", 9, "bold")
+            font=("Arial", 10, "bold")
+        )
+
+        # Display movement history
+
+        self.track_canvas.create_text(
+            40,
+            110,
+            text="MOVEMENT HISTORY:",
+            fill="#10B981",
+            font=("Arial", 9, "bold"),
+            anchor="w"
+        )
+
+        history = " → ".join(
+            str(position)
+            for position in completed_positions
+        )
+
+        self.track_canvas.create_text(
+            40,
+            135,
+            text=history,
+            fill="white",
+            font=("Arial", 10),
+            anchor="w"
+        )
+
+        # Display the remaining cylinders
+
+        remaining = self.simulation_path[
+            self.current_step + 1:
+        ]
+
+        self.track_canvas.create_text(
+            40,
+            160,
+            text=f"Remaining cylinders: {remaining}",
+            fill="#94A3B8",
+            font=("Arial", 9),
+            anchor="w"
         )
 
     # Compare all five algorithms
