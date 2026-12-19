@@ -2,6 +2,8 @@ import tkinter as tk
 from tkinter import messagebox
 
 from modules.disk_scheduling import DiskScheduling
+from algorithms.comparison import Comparison
+from interface.disk_chart import DiskChart
 
 
 class DiskSchedulingUI:
@@ -20,6 +22,7 @@ class DiskSchedulingUI:
         self.secondary_text = "#94A3B8"
 
         self.disk = DiskScheduling()
+        self.comparison = Comparison()
 
         self.create_interface()
 
@@ -33,7 +36,6 @@ class DiskSchedulingUI:
         )
         main.pack(fill="both", expand=True)
 
-        # Heading
         tk.Label(
             main,
             text="DISK SCHEDULING SIMULATOR",
@@ -50,7 +52,6 @@ class DiskSchedulingUI:
             bg=self.background
         ).pack(anchor="w", pady=(5, 25))
 
-        # Input section
         input_frame = tk.Frame(
             main,
             bg=self.card_background,
@@ -59,7 +60,6 @@ class DiskSchedulingUI:
         )
         input_frame.pack(fill="x")
 
-        # Requests
         tk.Label(
             input_frame,
             text="Disk Requests (comma separated)",
@@ -72,14 +72,9 @@ class DiskSchedulingUI:
             font=("Arial", 11),
             width=30
         )
-        self.requests_entry.grid(
-            row=1, column=0, padx=10, pady=8
-        )
-        self.requests_entry.insert(
-            0, "82, 170, 43, 140, 24, 16, 190"
-        )
+        self.requests_entry.grid(row=1, column=0, padx=10, pady=8)
+        self.requests_entry.insert(0, "82, 170, 43, 140, 24, 16, 190")
 
-        # Initial head
         tk.Label(
             input_frame,
             text="Initial Head Position",
@@ -92,12 +87,9 @@ class DiskSchedulingUI:
             font=("Arial", 11),
             width=12
         )
-        self.head_entry.grid(
-            row=1, column=1, padx=10, pady=8
-        )
+        self.head_entry.grid(row=1, column=1, padx=10, pady=8)
         self.head_entry.insert(0, "50")
 
-        # Disk size
         tk.Label(
             input_frame,
             text="Disk Size",
@@ -110,12 +102,9 @@ class DiskSchedulingUI:
             font=("Arial", 11),
             width=12
         )
-        self.disk_size_entry.grid(
-            row=1, column=2, padx=10, pady=8
-        )
+        self.disk_size_entry.grid(row=1, column=2, padx=10, pady=8)
         self.disk_size_entry.insert(0, "200")
 
-        # Algorithm
         tk.Label(
             input_frame,
             text="Scheduling Algorithm",
@@ -128,11 +117,7 @@ class DiskSchedulingUI:
         algorithm_menu = tk.OptionMenu(
             input_frame,
             self.algorithm_var,
-            "FCFS",
-            "SSTF",
-            "SCAN",
-            "C-SCAN",
-            "LOOK"
+            "FCFS", "SSTF", "SCAN", "C-SCAN", "LOOK"
         )
         algorithm_menu.config(
             bg="#334155",
@@ -140,11 +125,8 @@ class DiskSchedulingUI:
             relief="flat",
             highlightthickness=0
         )
-        algorithm_menu.grid(
-            row=3, column=0, padx=10, pady=8, sticky="w"
-        )
+        algorithm_menu.grid(row=3, column=0, padx=10, pady=8, sticky="w")
 
-        # Direction
         tk.Label(
             input_frame,
             text="Head Direction",
@@ -157,8 +139,7 @@ class DiskSchedulingUI:
         direction_menu = tk.OptionMenu(
             input_frame,
             self.direction_var,
-            "right",
-            "left"
+            "right", "left"
         )
         direction_menu.config(
             bg="#334155",
@@ -166,11 +147,8 @@ class DiskSchedulingUI:
             relief="flat",
             highlightthickness=0
         )
-        direction_menu.grid(
-            row=3, column=1, padx=10, pady=8, sticky="w"
-        )
+        direction_menu.grid(row=3, column=1, padx=10, pady=8, sticky="w")
 
-        # Run button
         tk.Button(
             input_frame,
             text="RUN SIMULATION",
@@ -184,16 +162,27 @@ class DiskSchedulingUI:
             command=self.run_simulation
         ).grid(row=3, column=2, padx=10, pady=8)
 
-        # Results heading
+        tk.Button(
+            input_frame,
+            text="COMPARE ALL ALGORITHMS",
+            font=("Arial", 10, "bold"),
+            bg="#059669",
+            fg="white",
+            relief="flat",
+            padx=15,
+            pady=12,
+            cursor="hand2",
+            command=self.compare_algorithms
+        ).grid(row=4, column=0, columnspan=3, pady=15)
+
         tk.Label(
             main,
             text="SIMULATION RESULTS",
             font=("Arial", 13, "bold"),
             fg=self.text_color,
             bg=self.background
-        ).pack(anchor="w", pady=(25, 10))
+        ).pack(anchor="w", pady=(20, 10))
 
-        # Results display
         self.output = tk.Text(
             main,
             height=18,
@@ -206,41 +195,40 @@ class DiskSchedulingUI:
         )
         self.output.pack(fill="both", expand=True)
 
+    def get_inputs(self):
+
+        requests_text = self.requests_entry.get().strip()
+
+        if not requests_text:
+            raise ValueError("Enter at least one disk request.")
+
+        requests = [
+            int(value.strip())
+            for value in requests_text.split(",")
+        ]
+
+        head = int(self.head_entry.get())
+        disk_size = int(self.disk_size_entry.get())
+
+        if disk_size <= 0:
+            raise ValueError("Disk size must be positive.")
+
+        if not 0 <= head < disk_size:
+            raise ValueError("Head position must be within the disk range.")
+
+        if any(request < 0 or request >= disk_size for request in requests):
+            raise ValueError("Every request must be within the disk range.")
+
+        return requests, head, disk_size
+
     def run_simulation(self):
 
         try:
-            # Read requests
-            requests_text = self.requests_entry.get().strip()
-
-            requests = [
-                int(value.strip())
-                for value in requests_text.split(",")
-            ]
-
-            head = int(self.head_entry.get())
-            disk_size = int(self.disk_size_entry.get())
+            requests, head, disk_size = self.get_inputs()
 
             algorithm = self.algorithm_var.get()
             direction = self.direction_var.get()
 
-            # Validate input
-            if not requests:
-                raise ValueError("Enter at least one disk request.")
-
-            if disk_size <= 0:
-                raise ValueError("Disk size must be positive.")
-
-            if not 0 <= head < disk_size:
-                raise ValueError(
-                    "Head position must be within the disk range."
-                )
-
-            if any(request < 0 or request >= disk_size for request in requests):
-                raise ValueError(
-                    "Every request must be within the disk range."
-                )
-
-            # Run selected algorithm
             if algorithm == "FCFS":
                 result = self.disk.fcfs(requests, head)
 
@@ -248,87 +236,78 @@ class DiskSchedulingUI:
                 result = self.disk.sstf(requests, head)
 
             elif algorithm == "SCAN":
-                result = self.disk.scan(
-                    requests, head, disk_size, direction
-                )
+                result = self.disk.scan(requests, head, disk_size, direction)
 
             elif algorithm == "C-SCAN":
-                result = self.disk.c_scan(
-                    requests, head, disk_size, direction
-                )
+                result = self.disk.c_scan(requests, head, disk_size, direction)
 
             else:
-                result = self.disk.look(
-                    requests, head, direction
-                )
+                result = self.disk.look(requests, head, direction)
 
-            # Display results
             self.output.delete("1.0", tk.END)
 
+            self.output.insert(tk.END, "DISK SCHEDULING RESULTS\n")
+            self.output.insert(tk.END, "=" * 55 + "\n\n")
+            self.output.insert(tk.END, f"Algorithm: {result['algorithm']}\n")
+            self.output.insert(tk.END, f"Initial Head Position: {head}\n")
+            self.output.insert(tk.END, f"Disk Size: {disk_size}\n")
+            self.output.insert(tk.END, f"Direction: {direction}\n\n")
+
+            self.output.insert(tk.END, "HEAD MOVEMENT PATH\n")
+
             self.output.insert(
                 tk.END,
-                "DISK SCHEDULING RESULTS\n"
+                " -> ".join(str(position) for position in result["head_path"])
             )
 
             self.output.insert(
                 tk.END,
-                "=" * 55 + "\n\n"
-            )
-
-            self.output.insert(
-                tk.END,
-                f"Algorithm: {result['algorithm']}\n"
-            )
-
-            self.output.insert(
-                tk.END,
-                f"Initial Head Position: {head}\n"
-            )
-
-            self.output.insert(
-                tk.END,
-                f"Disk Size: {disk_size}\n"
-            )
-
-            self.output.insert(
-                tk.END,
-                f"Direction: {direction}\n\n"
-            )
-
-            self.output.insert(
-                tk.END,
-                "HEAD MOVEMENT PATH\n"
-            )
-
-            self.output.insert(
-                tk.END,
-                " -> ".join(
-                    str(position)
-                    for position in result["head_path"]
-                )
-            )
-
-            self.output.insert(
-                tk.END,
-                "\n\n"
-            )
-
-            self.output.insert(
-                tk.END,
-                f"Total Head Movement: "
-                f"{result['total_movement']} cylinders\n"
+                f"\n\nTotal Head Movement: {result['total_movement']} cylinders\n"
             )
 
         except ValueError as error:
-
-            messagebox.showerror(
-                "Invalid Input",
-                str(error)
-            )
+            messagebox.showerror("Invalid Input", str(error))
 
         except Exception as error:
+            messagebox.showerror("Simulation Error", str(error))
 
-            messagebox.showerror(
-                "Simulation Error",
-                str(error)
+    def compare_algorithms(self):
+
+        try:
+            requests, head, disk_size = self.get_inputs()
+
+            direction = self.direction_var.get()
+
+            results = self.comparison.compare_disk_scheduling(
+                requests,
+                head,
+                disk_size,
+                direction
             )
+
+            self.output.delete("1.0", tk.END)
+
+            self.output.insert(tk.END, "ALGORITHM PERFORMANCE COMPARISON\n")
+            self.output.insert(tk.END, "=" * 55 + "\n\n")
+
+            for result in results:
+                self.output.insert(
+                    tk.END,
+                    f"{result['algorithm']}: "
+                    f"{result['total_movement']} cylinders\n"
+                )
+
+            best = min(results, key=lambda item: item["total_movement"])
+
+            self.output.insert(
+                tk.END,
+                f"\nLowest head movement: {best['algorithm']}\n"
+            )
+
+            DiskChart(self.window, results)
+
+        except ValueError as error:
+            messagebox.showerror("Invalid Input", str(error))
+
+        except Exception as error:
+            messagebox.showerror("Comparison Error", str(error))
